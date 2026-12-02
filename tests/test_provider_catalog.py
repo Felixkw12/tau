@@ -63,6 +63,7 @@ def test_builtin_catalog_matches_expected_providers() -> None:
         "cerebras",
         "nvidia",
         "openrouter",
+        "opper",
         "zai",
         "mistral",
         "minimax",
@@ -333,6 +334,48 @@ def test_builtin_catalog_golden_nvidia_entry() -> None:
     assert gpt_oss_metadata.reasoning is True
     assert gpt_oss_metadata.context_window == 128_000
     assert gpt_oss_metadata.max_tokens == 8_192
+
+
+def test_builtin_catalog_golden_opper_entry() -> None:
+    entry = builtin_provider_entry("opper")
+    assert entry is not None
+    assert entry.display_name == "Opper"
+    assert entry.kind == "openai-compatible"
+    assert entry.base_url == "https://api.opper.ai/v3/compat"
+    assert entry.api_key_env == "OPPER_API_KEY"
+    assert entry.credential_name == "opper"
+    assert {
+        "claude-sonnet-4-6",
+        "claude-opus-5",
+        "gpt-5.5",
+        "gpt-5.4-mini",
+        "deepseek-v4-pro",
+        "kimi-k3",
+        "mistral-large-2512",
+    } <= set(entry.models)
+    assert entry.default_model == "claude-sonnet-4-6"
+    assert entry.docs_url == "https://docs.opper.ai"
+    assert entry.api == "openai-completions"
+    assert entry.compat["supportsStore"] is False
+    assert entry.context_windows is not None
+    assert entry.context_windows["claude-sonnet-4-6"] == 1_000_000
+    assert entry.context_windows["mistral-large-2512"] == 256_000
+    assert set(entry.context_windows) == set(entry.models)
+    assert entry.thinking_levels == ("off", "low", "medium", "high", "xhigh")
+    assert entry.thinking_models == ()
+    assert entry.thinking_default == "medium"
+    assert entry.thinking_parameter == "reasoning_effort"
+
+    default_metadata = entry.model_metadata[entry.default_model]
+    assert default_metadata.name == "Claude Sonnet 4.6"
+    assert default_metadata.reasoning is True
+    assert default_metadata.input == ("text", "image")
+    assert default_metadata.context_window == 1_000_000
+    assert default_metadata.max_tokens == 128_000
+
+    mistral_metadata = entry.model_metadata["mistral-large-2512"]
+    assert mistral_metadata.reasoning is False
+    assert mistral_metadata.context_window == 256_000
 
 
 def test_builtin_catalog_huggingface_model_expansion() -> None:
